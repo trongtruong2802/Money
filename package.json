@@ -1,0 +1,1 @@
+{"name":"vi-an","version":"1.0.0","type":"module","scripts":{"start":"node server.mjs","test":"node --test","check":"node --check app.js && node --check core.js && node --check db.js"}}

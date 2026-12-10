@@ -1,0 +1,77 @@
+﻿# Ví An — quản lý tiền cá nhân
+
+Ứng dụng tiếng Việt, VND, mobile-first, không tài khoản và không backend dữ liệu. HTML/CSS/JavaScript thuần, không dependency và không cần build. Dữ liệu ban đầu trống; không trộn số liệu mẫu với dữ liệu thật.
+
+## Chạy
+
+Cần Node.js 20 trở lên. Tại thư mục dự án:
+
+```sh
+npm start
+```
+
+Mở http://localhost:5173. Trên PowerShell chặn npm.ps1, dùng `npm.cmd start` hoặc `node server.mjs`. Server chỉ phục vụ tệp tĩnh, không nhận hoặc lưu dữ liệu tài chính. Dừng bằng Ctrl+C.
+
+```sh
+npm test
+npm run check
+```
+
+Trên PowerShell có thể dùng `npm.cmd test` và `npm.cmd run check`. Bộ test bao gồm nghiệm thu, bảo toàn tiền khi chuyển, số nguyên, thiếu số dư, sửa/xóa/lùi ngày, khóa tháng, chốt trùng, tự chốt tuần tự và kiểm tra sao lưu.
+
+## Cài lên điện thoại và offline
+
+Đưa các tệp ứng dụng lên một hosting tĩnh có HTTPS: index.html, style.css, app.js, core.js, db.js, sw.js, manifest.webmanifest, icon.svg, icon-192.png, icon-512.png. Giữ các tệp cùng thư mục. Không cần máy chủ xử lý dữ liệu. Không đưa bản sao lưu cá nhân lên hosting.
+
+1. Mở địa chỉ HTTPS trên điện thoại khi đang có mạng, chờ tải trang hoàn tất.
+2. Android/Chrome: menu ⋮ → Cài đặt ứng dụng / Thêm vào màn hình chính.
+3. iOS/Safari: Chia sẻ → Thêm vào Màn hình chính.
+4. Mở lại từ biểu tượng, sau đó thử bật chế độ máy bay. Các màn hình, nhập giao dịch và báo cáo chạy từ cache; dữ liệu nằm trong IndexedDB.
+
+HTTP qua IP mạng LAN chỉ dùng xem giao diện: hầu hết trình duyệt không cho Service Worker trên địa chỉ này. `localhost` là ngoại lệ trên chính máy đang chạy server; localhost trên điện thoại không trỏ về máy tính. Phiên bản bàn giao chưa được đưa lên HTTPS công khai.
+
+Service Worker cache toàn bộ tài nguyên nội bộ, không tải font, thư viện hay biểu tượng từ CDN. Khi phát hành phiên bản mới, tăng CACHE trong sw.js; đóng tất cả cửa sổ ứng dụng rồi mở lại để worker mới kích hoạt. Schema IndexedDB và dữ liệu đều ở phiên bản 1; cần viết migration trước khi đổi cấu trúc.
+
+## Sử dụng
+
+- Thu nhập luôn vào tiền chung. Tạo quỹ trong Quỹ → Tạo quỹ; tự nhập số tiền muốn chuyển, không chia phần trăm.
+- Nhấn một quỹ để xem lịch sử, đổi tên/màu/biểu tượng, chuyển tiền hoặc lưu trữ. Chỉ lưu trữ khi số dư bằng 0. Có thể khôi phục quỹ.
+- Dòng tiền: lọc theo tháng, loại, danh mục, nguồn/quỹ; tìm ghi chú, tên danh mục/quỹ. Nhấn giao dịch để xem, sửa, xóa.
+- Báo cáo: thu, chi, chênh lệch và biểu đồ thanh chi theo danh mục, nguồn/quỹ. Chuyển tiền và chốt tháng không ảnh hưởng thu chi.
+- Cài đặt: danh mục, ngày tự chốt 1–28, bật tự chốt, xuất/nhập JSON, hướng dẫn cài PWA, xóa dữ liệu bằng cách gõ XÓA.
+
+## Quy tắc và chốt tháng
+
+Số dư được tính từ toàn bộ giao dịch, không có trường số dư độc lập. Số tiền là số nguyên VND dương trong miền số nguyên an toàn JavaScript. Giao dịch được sắp theo ngày địa phương YYYY-MM-DD và thứ tự tạo ổn định trong ngày. Không nhập giao dịch tương lai. Mọi sửa/xóa tính lại toàn bộ lịch sử và bị từ chối nếu làm âm bất kỳ nguồn nào tại bất kỳ thời điểm nào. Ngày cùng ngày dùng thứ tự tạo; sửa không đổi thứ tự này.
+
+Chốt tháng tạo các giao dịch chuyển từ từng quỹ về tiền chung, lưu tháng, thời điểm và các khoản hoàn quỹ. Tháng cũ chốt ở ngày cuối tháng; tháng hiện tại chốt ở ngày hôm nay. Xem trước và xác nhận là bắt buộc cho chốt thủ công. Sau khi chốt, tháng đó và các tháng trước bị khóa chỉnh sửa, không thể chốt lại. Vì vậy chỉ chốt tháng hiện tại khi đã ghi đủ giao dịch; không thể nhập thêm trong tháng sau khi chốt.
+
+Tự chốt chạy khi khởi động app từ ngày đã thiết lập trong tháng mới (mặc định ngày 1). Xử lý từ tháng có giao dịch đầu tiên đến tháng vừa kết thúc theo thứ tự, bỏ qua các tháng đã khóa. Không chạy nền khi app đóng. Không xóa lịch sử. Nếu chốt một tháng cũ làm thiếu tiền cho giao dịch tháng sau, thao tác bị từ chối toàn bộ, hiển thị lỗi; cần điều chỉnh các giao dịch chưa khóa trước khi chốt. Thiết lập bật tự chốt áp dụng lần mở tiếp theo.
+
+## Sao lưu và riêng tư
+
+Bản JSON gồm schemaVersion, revision, funds, categories, transactions, closings, settings. Nhập kiểm tra cấu trúc, tham chiếu, ngày, số tiền, lịch sử chốt và số dư trước khi hiện xem trước; tối đa 10 MB. Không hỗ trợ gộp: nhập thay thế toàn bộ sau khi gõ THAY THẾ; có nút xuất dữ liệu hiện tại trước khi thay thế. Không tự chuyển đổi schema chưa hỗ trợ.
+
+IndexedDB lưu nguyên trạng trong một transaction nguyên tử. Revision ngăn hai tab ghi đè âm thầm; tab cũ cần tải lại nếu xảy ra xung đột. Dữ liệu và bản JSON chưa mã hóa. Không có analytics, đồng bộ hoặc truyền dữ liệu tài chính ra mạng.
+
+Dữ liệu gắn với thiết bị, trình duyệt, profile và origin (giao thức + tên miền + cổng). Đổi địa chỉ, trình duyệt hoặc thiết bị không tự chuyển dữ liệu. Xóa dữ liệu website, dùng chế độ riêng tư, mất máy hoặc trình duyệt thu hồi lưu trữ có thể làm mất dữ liệu. Gỡ/cài lại PWA không đảm bảo giữ dữ liệu. Hãy xuất sao lưu thường xuyên, cất ở nơi riêng tư và thử phục hồi. App không thay thế sao kê ngân hàng.
+
+## Cấu trúc
+
+- core.js: mô hình, kiểm tra dữ liệu, tính số dư, cập nhật giao dịch, báo cáo và chốt tháng.
+- db.js: IndexedDB, ghi nguyên tử và kiểm tra revision.
+- app.js: màn hình, form, lọc, sao lưu, thông báo và cài đặt.
+- style.css: giao diện responsive, thanh điều hướng dưới, dialog và trạng thái trống.
+- sw.js, manifest.webmanifest, icon*: PWA và offline.
+- core.test.js: kiểm thử bằng Node test runner.
+- server.mjs: server tĩnh phục vụ phát triển, không phải backend dữ liệu.
+
+## Nghiệm thu thủ công
+
+1. Thêm thu nhập 10.000.000; tạo Ăn trưa và Đi chơi.
+2. Chuyển tiền chung → Ăn trưa 1.000.000; → Đi chơi 500.000.
+3. Chi 100.000 từ Ăn trưa. Tổng quan: tiền chung 8.500.000; Ăn trưa 900.000; Đi chơi 500.000; tổng 9.900.000.
+4. Quỹ → chọn tháng giao dịch → Xem trước chốt → xác nhận. Tiền hoàn 1.400.000; tiền chung 9.900.000; hai quỹ 0. Báo cáo chi vẫn 100.000.
+5. Xuất JSON, kiểm tra nhập bằng xem trước; thử giao dịch thiếu số dư; thử offline sau lần tải đầu; kiểm tra bàn phím và bố cục trên thiết bị thật.
+
+Đã kiểm tra nghiệp vụ bằng test tự động và cú pháp JavaScript. Môi trường bàn giao không có trình duyệt kết nối: chưa kiểm chứng trực quan, IndexedDB/Service Worker trên trình duyệt thật hoặc cài PWA trên iOS/Android. Cần chạy checklist thủ công trên thiết bị mục tiêu trước khi phát hành rộng rãi.
