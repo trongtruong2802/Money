@@ -75,3 +75,9 @@ Dữ liệu gắn với thiết bị, trình duyệt, profile và origin (giao t
 5. Xuất JSON, kiểm tra nhập bằng xem trước; thử giao dịch thiếu số dư; thử offline sau lần tải đầu; kiểm tra bàn phím và bố cục trên thiết bị thật.
 
 Đã kiểm tra nghiệp vụ bằng test tự động và cú pháp JavaScript. Môi trường bàn giao không có trình duyệt kết nối: chưa kiểm chứng trực quan, IndexedDB/Service Worker trên trình duyệt thật hoặc cài PWA trên iOS/Android. Cần chạy checklist thủ công trên thiết bị mục tiêu trước khi phát hành rộng rãi.
+
+## Tri?n khai Vercel
+
+Import repository Money, d?ng nh?nh main v? Root Directory l? th? m?c g?c. T?p vercel.json ??t Framework th?nh Other, ch?y node build.mjs v? ph?c v? dist. Kh?ng d?ng npm start tr?n Vercel. Build ch? sao ch?p 10 t?i nguy?n tr?nh duy?t; server.mjs ch? d?ng ph?t tri?n c?c b?.
+
+N?u deployment c? b?o 500 FUNCTION_INVOCATION_FAILED, tri?n khai commit c? vercel.json n?y. Ki?m tra Build Logs c? d?ng Built 10 static assets in dist/ v? tr?ng th?i Ready. D?ng t?n mi?n Production hi?n c? ?? gi? nguy?n origin l?u d? li?u.
