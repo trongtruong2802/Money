@@ -1,7 +1,7 @@
 export const uid=()=>crypto.randomUUID();
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export const month=(d=today())=>d.slice(0,7);
-export function initial(){return {schemaVersion:2,bills:[],revision:0,funds:[],categories:[{id:'salary',name:'Lương & thu nhập',type:'income'},{id:'food',name:'Ăn uống',type:'expense'},{id:'travel',name:'Di chuyển',type:'expense'},{id:'shopping',name:'Mua sắm',type:'expense'},{id:'life',name:'Sinh hoạt',type:'expense'},{id:'other',name:'Khác',type:'expense'}],transactions:[],closings:[],settings:{closingDay:1,autoClose:false}}}
+export function initial(){return {schemaVersion:3,payments:[],bills:[],revision:0,funds:[],categories:[{id:'salary',name:'Lương & thu nhập',type:'income'},{id:'food',name:'Ăn uống',type:'expense'},{id:'travel',name:'Di chuyển',type:'expense'},{id:'shopping',name:'Mua sắm',type:'expense'},{id:'life',name:'Sinh hoạt',type:'expense'},{id:'other',name:'Khác',type:'expense'}],transactions:[],closings:[],settings:{closingDay:1,autoClose:false}}}
 function assert(ok,msg){if(!ok)throw Error(msg)}
 export function balances(s,until='9999-12-31'){
  const b={general:0};s.funds.forEach(f=>b[f.id]=0);
@@ -15,17 +15,18 @@ export function balances(s,until='9999-12-31'){
 }
 export function validate(s){
  if(s?.schemaVersion===1){s.schemaVersion=2;s.bills=[]}
- assert(s&&s.schemaVersion===2,'Phiên bản sao lưu không được hỗ trợ.');
- for(const k of ['bills','funds','categories','transactions','closings'])assert(Array.isArray(s[k]),'Tệp thiếu '+k);
+ if(s?.schemaVersion===2){s.schemaVersion=3;s.payments=[]}
+ assert(s&&s.schemaVersion===3,'Phiên bản sao lưu không được hỗ trợ.');
+ for(const k of ['payments','bills','funds','categories','transactions','closings'])assert(Array.isArray(s[k]),'Tệp thiếu '+k);
  assert(s.settings&&Number.isInteger(s.settings.closingDay)&&s.settings.closingDay>=1&&s.settings.closingDay<=28&&typeof s.settings.autoClose==='boolean','Thiết lập không hợp lệ.');
- const ids=new Set();for(const x of [...s.bills,...s.funds,...s.categories,...s.transactions,...s.closings]){assert(typeof x.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.id)&&!ids.has(x.id)&&!['general','__proto__','constructor','prototype'].includes(x.id),'ID trùng hoặc không hợp lệ.');ids.add(x.id)}
+ const ids=new Set();for(const x of [...s.payments,...s.bills,...s.funds,...s.categories,...s.transactions,...s.closings]){assert(typeof x.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.id)&&!ids.has(x.id)&&!['general','__proto__','constructor','prototype'].includes(x.id),'ID trùng hoặc không hợp lệ.');ids.add(x.id)}
  for(const f of s.funds)assert(typeof f.name==='string'&&f.name.trim()&&typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)&&typeof f.icon==='string'&&typeof f.archived==='boolean','Quỹ không hợp lệ.');
  for(const c of s.categories)assert(typeof c.name==='string'&&c.name.trim()&&['income','expense'].includes(c.type),'Danh mục không hợp lệ.');
  for(const t of s.transactions){assert(['income','expense','transfer'].includes(t.type)&&typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&!isNaN(Date.parse(t.date))&&new Date(t.date+'T12:00:00Z').toISOString().slice(0,10)===t.date&&t.date<=today()&&Number.isSafeInteger(t.order)&&t.order>0,'Giao dịch có loại hoặc ngày không hợp lệ.');assert(typeof t.note==='string','Ghi chú không hợp lệ.');if(t.type!=='transfer')assert(s.categories.some(c=>c.id===t.category&&c.type===t.type),'Danh mục không khớp.');if(t.type==='income')assert(t.to==='general','Thu nhập phải vào tiền chung.');if(t.type==='transfer')assert((t.from==='general')!==(t.to==='general'),'Chỉ chuyển giữa tiền chung và quỹ.');}
  assert(new Set(s.transactions.map(t=>t.order)).size===s.transactions.length,'Thứ tự giao dịch bị trùng.');
  const closed=new Set();for(const c of s.closings){assert(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.month)&&c.month<=month()&&!closed.has(c.month)&&typeof c.createdAt==='string'&&!isNaN(Date.parse(c.createdAt))&&Array.isArray(c.items),'Lịch sử chốt không hợp lệ.');closed.add(c.month);for(const i of c.items)assert(s.transactions.some(t=>t.closingId===c.id&&t.type==='transfer'&&t.from===i.fundId&&t.to==='general'&&t.amount===i.amount&&month(t.date)===c.month),'Thiếu giao dịch chốt tháng.');}
  for(const t of s.transactions)if(t.closingId)assert(s.closings.some(c=>c.id===t.closingId&&c.items.some(i=>i.fundId===t.from&&i.amount===t.amount)),'Giao dịch chốt không khớp.');
- validatePlans(s);const finalBalances=balances(s);assert(Number.isSafeInteger(Object.values(finalBalances).reduce((a,v)=>a+v,0)),'Tổng số tiền vượt giới hạn an toàn.');return s;
+ validatePayments(s);validatePlans(s);const finalBalances=balances(s);assert(Number.isSafeInteger(Object.values(finalBalances).reduce((a,v)=>a+v,0)),'Tổng số tiền vượt giới hạn an toàn.');return s;
 }
 export function changeTransaction(s,t,id){const n=structuredClone(s);const old=n.transactions.find(x=>x.id===id);assert(!old?.closingId,'Không sửa hoặc xóa giao dịch chốt tháng.');const locked=d=>n.closings.some(c=>month(d)<=c.month);assert(!old||!locked(old.date),'Tháng đã chốt được khóa để bảo toàn lịch sử.');if(t){assert(!locked(t.date),'Không ghi vào tháng đã chốt.');for(const k of ['from','to'])if(t[k]&&t[k]!=='general')assert(n.funds.some(f=>f.id===t[k]&&(!f.archived||old?.[k]===f.id)),'Quỹ đã lưu trữ.');if(old?.billId)assert(month(old.date)===month(t.date),'Chỉ đổi ngày trong cùng tháng thanh toán.');const item={...t,...(old?.billId?{billId:old.billId}:{}),id:id||uid(),order:old?.order??Math.max(0,...n.transactions.map(x=>x.order))+1};if(old)n.transactions[n.transactions.indexOf(old)]=item;else n.transactions.push(item);}else n.transactions=n.transactions.filter(x=>x.id!==id);return validate(n)}
 export function endOfMonth(m){const [y,n]=m.split('-').map(Number);return `${m}-${new Date(y,n,0).getDate()}`}
@@ -112,4 +113,12 @@ export function habits(s,m,date=today()){
   return {count:list.length,average:Math.round(sum(list)/elapsed),days,
     diff:comparable(prior).length?sum(comparable(list))-sum(comparable(prior)):null,
     categories:[...groups.values()].sort((a,b)=>b.total-a.total)};
+}
+
+function validatePayments(s){
+ for(const p of s.payments){
+  assert(['pending','confirmed','cancelled'].includes(p.status)&&typeof p.bank==='string'&&/^\d{6}$/.test(p.bank)&&typeof p.account==='string'&&/^\d{1,30}$/.test(p.account)&&Number.isSafeInteger(p.amount)&&p.amount>0&&typeof p.note==='string'&&typeof p.createdAt==='string'&&!isNaN(Date.parse(p.createdAt)),'Khoản chờ thanh toán không hợp lệ.');
+  assert((p.from==='general'||s.funds.some(f=>f.id===p.from))&&s.categories.some(c=>c.id===p.category&&c.type==='expense'),'Nguồn hoặc danh mục thanh toán không hợp lệ.');
+ }
+ const used=new Set();for(const t of s.transactions)if(t.paymentId){assert(s.payments.some(p=>p.id===t.paymentId)&&!used.has(t.paymentId),'Giao dịch thanh toán bị trùng hoặc mất liên kết.');used.add(t.paymentId)}
 }

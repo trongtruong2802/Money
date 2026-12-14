@@ -26,7 +26,7 @@ function planned(){
 test('Sao lưu cũ giữ giao dịch khi nâng cấp',()=>{
   const s=scenario();delete s.bills;s.schemaVersion=1;
   const n=validate(JSON.parse(JSON.stringify(s)));
-  assert.equal(n.schemaVersion,2);assert.deepEqual(n.bills,[]);
+  assert.equal(n.schemaVersion,3);assert.deepEqual(n.bills,[]);
   assert.deepEqual(balances(n),balances(s));
 });
 test('Quỹ tiết kiệm giữ số dư khi chốt và chỉ rút bằng chuyển tiền',()=>{
