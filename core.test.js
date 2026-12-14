@@ -64,3 +64,15 @@ test('So cùng kỳ bỏ giao dịch chuyển và phần cuối tháng trước'
   const h=habits(s,'2025-02','2025-02-10');
   assert.equal(h.diff,-50000);assert.equal(h.average,5000);assert.equal(h.count,1);
 });
+
+test('Dữ liệu phiên bản VCB vẫn đọc được sau khi gỡ giao diện thanh toán',()=>{
+ let s=scenario();
+ s.payments.push({id:'legacy-payment',status:'confirmed',bank:'970436',account:'123456',amount:100000,from:'lunch',category:'food',note:'Cơm',createdAt:'2025-01-05T12:00:00Z',transactionId:s.transactions.at(-1).id});
+ s.transactions.at(-1).paymentId='legacy-payment';
+ const restored=validate(JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.schemaVersion,3);
+ assert.equal(restored.payments.length,1);
+ assert.equal(report(restored,'2025-01').expense,100000);
+ assert.equal(balances(restored).lunch,900000);
+ assert.equal(changeTransaction(restored,null,restored.transactions.at(-1).id).payments.length,1);
+});

@@ -90,12 +90,4 @@ N?u deployment c? b?o 500 FUNCTION_INVOCATION_FAILED, tri?n khai commit c? verce
 - Mức còn có thể chi hôm nay là gợi ý. Với mỗi nguồn, lấy số dư hiện tại cộng khoản chi linh hoạt hôm nay, trừ dự trù chưa trả của tháng (chỉ cho tiền chung), chia số ngày còn lại kể cả hôm nay, làm tròn xuống rồi trừ chi linh hoạt hôm nay. Cộng các kết quả không âm, bỏ qua tiết kiệm. Dự trù không khóa tiền thật trong sổ.
 - Báo cáo → Thói quen chi tiêu. Mức trung bình tính cả ngày không chi, so sánh số ngày tương ứng giữa hai tháng dựa trên sổ đã nhập. Dữ liệu thiếu có thể ảnh hưởng kết quả.
 
-## Hỗ trợ thanh toán VCB trên Android
-
-Tổng quan → Quét QR · VCB. Có thể mở camera, chọn ảnh hoặc nhập thủ công. jsQR 1.4.0 được đóng gói tại vendor, giấy phép Apache-2.0 kèm mã nguồn. Ảnh được đọc trên thiết bị. Bộ đọc chỉ nhận VietQR chuyển khoản VND tới tài khoản, kiểm tra CRC và cấu trúc. QR ví, QR đường dẫn, QR thẻ và QR thanh toán khác không được hỗ trợ. Tên người nhận cần kiểm tra trực tiếp tại ngân hàng.
-
-Chọn nguồn chi, danh mục và lưu khoản chờ. Nhấn sao chép thông tin rồi Mở VCB Digibank. Liên kết mở app qua https://dl.vietqr.io/pay?app=vcb của VietQR.io, chỉ truyền mã app, không truyền dữ liệu thanh toán. Vietcombank được danh sách deeplink công bố là không hỗ trợ autofill. Nếu không mở được, tự mở VCB và quét lại QR hoặc dán thông tin. Cần Internet và ứng dụng VCB được cài trên Android.
-
-Quay lại Ví An → Chờ xác nhận → chọn khoản → Tôi đã thanh toán → chọn ngày thực trả. Chỉ ghi khi số tiền thực trả khớp và VCB báo thành công. Hủy khoản chờ không hủy giao dịch ngân hàng. App không truy cập tài khoản, không giữ mật khẩu/OTP, không xác minh thanh toán tự động. Khoản chờ không giữ chỗ ngân sách. Số dư được kiểm tra khi tạo và khi xác nhận. Nếu đã chi hết tiền hoặc tháng đã khóa, việc ghi bị từ chối và khoản chờ vẫn được giữ. Có thể xử lý sổ trước rồi xác nhận lại. Xác nhận thành công một lần được khóa khỏi ghi lặp, kể cả khi bạn xóa khoản chi sau đó trong Dòng tiền.
-
-Schema dữ liệu 3 giữ các khoản chờ và trạng thái trong cùng bản sao lưu. Nâng cấp được dữ liệu phiên bản 1, 2. Đã kiểm tra bằng test nghiệp vụ và biểu mẫu mô phỏng. Camera và chuyển app cần kiểm chứng trên thiết bị Android có VCB Digibank, chưa được xác nhận trên điện thoại thật.
+Đã gỡ luồng quét QR và mở VCB. Các tính năng lập kế hoạch của V2 vẫn được giữ. Schema dữ liệu 3 tiếp tục đọc được sổ và bản sao lưu từ phiên bản VCB. Khoản chi đã xác nhận vẫn nằm trong Dòng tiền. Thông tin khoản chờ cũ chỉ được giữ trong dữ liệu/sao lưu, không tự ghi chi và không còn giao diện thanh toán.

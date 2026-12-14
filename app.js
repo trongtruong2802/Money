@@ -1,5 +1,4 @@
 ﻿import {daily,habits,parseMoney,billsFor,initial,uid,today,month,balances,validate,changeTransaction,closePreview,closeMonth,autoClose,report} from './core.js';
-import {parseQR,draft,resolvePayment} from './payments.js';
 import {read,save} from './db.js';
 let displayedDate=today();
 let state, page='overview', selectedMonth=month(), filter={q:'',type:'',category:'',fund:''}, deferredInstall;
@@ -39,7 +38,7 @@ function overviewTools(){
   const recent=sorted(state.transactions).filter(t=>t.type==='expense'&&!t.billId&&
     (t.from==='general'||state.funds.some(f=>f.id===t.from&&!f.archived)));
   const unique=[...new Map(recent.map(t=>[JSON.stringify([t.from,t.category,t.note,t.amount]),t])).values()].slice(0,4);
-  return `<section class="panel planner"><div class="plan-row"><button class="primary" data-bank="new">Qu?t QR ? VCB</button><button class="secondary" data-bank="list">Ch? x?c nh?n (${state.payments.filter(x=>x.status==='pending').length})</button></div>
+  return `<section class="panel planner">
     <div class="section-head"><h2>Còn có thể chi hôm nay</h2><small>Còn ${d.days} ngày</small></div>
     <strong class="allowance">${money(d.left)}</strong>
     <p>Đã chi linh hoạt ${money(d.used)} · Dự kiến hôm nay ${money(d.limit)}</p>
@@ -159,31 +158,3 @@ function refreshDay(){
 document.addEventListener('visibilitychange',refreshDay);
 $('#modal').addEventListener('close',refreshDay);
 setInterval(refreshDay,60000);
-let cameraStream, cameraFrame;
-function stopCamera(){cancelAnimationFrame(cameraFrame);cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null}
-$('#modal').addEventListener('close',stopCamera);
-new MutationObserver(()=>{if(!$('#qr-video'))stopCamera()}).observe($('#modal'),{childList:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});
-function bankNew(){
- modal('Thanh toán qua VCB Digibank',`<p>Đọc VietQR chuyển khoản. Kiểm tra tên người nhận chính thức trong VCB trước khi trả tiền.</p><div class="inline"><button class="primary" id="camera">Mở camera</button><label class="file-button">Chọn ảnh QR<input id="qr-image" type="file" accept="image/*"></label></div><video id="qr-video" playsinline muted style="width:100%;max-height:250px"></video><p id="qr-error" class="error" role="alert"></p><button id="manual-bank" class="secondary">Nhập thông tin thủ công</button>`);
- const error=$('#qr-error'),video=$('#qr-video');
- const readQR=source=>{const canvas=document.createElement('canvas');const w=source.videoWidth||source.width,h=source.videoHeight||source.height;if(!w||!h)return;const scale=Math.min(1,1600/Math.max(w,h));canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0,canvas.width,canvas.height);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);return window.jsQR(pixels.data,canvas.width,canvas.height)?.data};
- const found=raw=>{const data=parseQR(raw);stopCamera();bankForm(data)};
- $('#camera').onclick=async()=>{stopCamera();error.textContent='';try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(!video.isConnected||!$('#modal').open){stream.getTracks().forEach(t=>t.stop());return}cameraStream=stream;video.srcObject=stream;await video.play();const scan=()=>{if(!cameraStream)return;try{const raw=readQR(video);if(raw){found(raw);return}}catch(e){error.textContent=e.message}cameraFrame=requestAnimationFrame(scan)};scan()}catch{error.textContent='Không mở được camera. Kiểm tra quyền camera, chọn ảnh QR hoặc nhập thủ công.'}};
- $('#qr-image').onchange=async e=>{const file=e.target.files[0];if(!file)return;stopCamera();let bitmap;try{if(file.size>10*1024*1024)throw Error('Chọn ảnh dưới 10 MB.');bitmap=await createImageBitmap(file);const raw=readQR(bitmap);if(!raw)throw Error('Không đọc được QR. Hãy chọn ảnh rõ hơn.');found(raw)}catch(err){error.textContent=err.message}finally{bitmap?.close()}};
- $('#manual-bank').onclick=()=>{stopCamera();bankForm()};
-}
-function bankForm(data={}){
- planForm('Kiểm tra khoản thanh toán',`<p>Vietcombank là ngân hàng bạn dùng để trả tiền. Nhập đúng ngân hàng của người nhận bên dưới.</p><label>Mã BIN ngân hàng nhận (6 số)<input name="bank" inputmode="numeric" pattern="[0-9]{6}" value="${esc(data.bank)}" required><small>Ví dụ Vietcombank 970436. Quét QR để điền tự động.</small></label><label>Số tài khoản nhận<input name="account" inputmode="numeric" pattern="[0-9]{1,30}" required value="${esc(data.account)}"></label>${amountField(data.amount)}<label>Nguồn chi<select name="from">${options([{id:'general',name:'Tiền chung'},...state.funds.filter(f=>!f.target&&!f.archived)])}</select></label><label>Danh mục<select name="category" required>${expenseOptions()}</select></label><label>Nội dung chuyển khoản<input name="note" maxlength="200" value="${esc(data.note)}"></label><p>Lưu khoản chờ chưa trừ số dư. VCB chưa hỗ trợ điền sẵn qua liên kết này.</p>`,'Lưu khoản chờ',async d=>{
-   await commit(draft(state,{...d,amount:parseMoney(d.amount)}));
-   setTimeout(()=>bankDetail(state.payments.at(-1).id),0);
- });
-}
-function bankList(){modal('Thanh toán qua VCB',`<button class="primary" data-bank="new">＋ Quét QR mới</button><p>Các khoản chờ chưa được trừ vào số dư. Trở về từ VCB không tự xác nhận thanh toán.</p>${[...state.payments].reverse().map(p=>`<button class="tx" data-bank="detail" data-id="${p.id}"><span class="tx-text"><strong>${esc(p.note||p.account)}</strong><small>${{pending:'Chờ xác nhận',confirmed:'Người dùng xác nhận',cancelled:'Đã hủy ghi sổ'}[p.status]}</small></span><b>${money(p.amount)}</b></button>`).join('')||'<p>Chưa có khoản thanh toán.</p>'}`)}
-function bankDetail(id){const p=state.payments.find(x=>x.id===id);if(!p)return;modal('Thanh toán qua VCB',`<div class="detail-amount">${money(p.amount)}</div><p>Ngân hàng nhận · BIN ${esc(p.bank)}<br>Số tài khoản · ${esc(p.account)}<br>Nội dung · ${esc(p.note)}<br>Nguồn chi · ${esc(fundName(p.from))}</p><div class="inline">${[['account','Sao chép tài khoản'],['amount','Sao chép số tiền'],['note','Sao chép nội dung']].map(([k,l])=>`<button class="secondary" data-bank="copy" data-id="${p.id}" data-field="${k}">${l}</button>`).join('')}</div>${p.status==='pending'?`<p>Mở VCB qua VietQR.io, hoặc tự mở VCB Digibank. Quét lại QR hay dán thông tin vào VCB, kiểm tra người nhận và xác nhận tại đó. Ví An không nhận mật khẩu hoặc OTP.</p><a class="primary full" href="https://dl.vietqr.io/pay?app=vcb" target="_blank" rel="noopener noreferrer">Mở VCB Digibank</a><div class="actions"><button class="primary" data-bank="confirm" data-id="${p.id}">Tôi đã thanh toán</button><button class="secondary" data-bank="cancel" data-id="${p.id}">Hủy khoản chờ</button></div>`:`<p>${p.status==='confirmed'?'Người dùng đã xác nhận thanh toán. Xem khoản chi trong Dòng tiền.':'Đã hủy ghi sổ. Thao tác này không hủy giao dịch ở ngân hàng.'}</p>`}<p class="muted">Số dư Ví An dựa trên giao dịch bạn nhập, chưa liên kết số dư ngân hàng.</p>`)}
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-bank]');if(!el)return;e.preventDefault();const {bank:a,id,field}=el.dataset;try{
- if(a==='new')bankNew();if(a==='list')bankList();if(a==='detail')bankDetail(id);
- if(a==='copy'){const p=state.payments.find(x=>x.id===id);try{await navigator.clipboard.writeText(String(p[field]));toast('Đã sao chép.')}catch{toast('Không sao chép được. Bạn có thể chọn và sao chép thông tin hiển thị.')}}
- if(a==='cancel')confirmDialog('Hủy khoản chờ?','Chỉ hủy việc chờ ghi sổ trong Ví An. Giao dịch tại ngân hàng không bị hủy.',()=>commit(resolvePayment(state,id,'cancel')));
- if(a==='confirm'){const p=state.payments.find(x=>x.id===id);planForm('Xác nhận khoản đã trả',`<p>Chỉ tiếp tục nếu VCB đã báo thành công và số tiền thực trả đúng ${money(p.amount)}. Khoản chi được đánh dấu do bạn xác nhận.</p><label>Ngày thực trả<input name="date" type="date" max="${today()}" value="${today()}" required></label>`,'Xác nhận ghi chi',d=>commit(resolvePayment(state,id,'confirm',d.date)))}
-}catch(err){toast(err.message)}});
