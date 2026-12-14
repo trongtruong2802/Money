@@ -12,6 +12,55 @@ function scenario(){let s=setup();for(const t of [tx('income',10000000,'','gener
  test('Chốt trùng và thay đổi tháng đã chốt bị từ chối',()=>{const s=closeMonth(scenario(),'2025-01');assert.throws(()=>closeMonth(s,'2025-01'));assert.throws(()=>changeTransaction(s,null,s.transactions[0].id));assert.throws(()=>changeTransaction(s,tx('income',1,'','general')))});
  test('Chốt tháng cũ không phá số dư tháng sau',()=>{let s=scenario();s=changeTransaction(s,tx('expense',200000,'lunch','','2025-02-02'));assert.throws(()=>closeMonth(s,'2025-01'))});
  test('Tự chốt tuần tự, không chạy sớm hoặc lặp',()=>{let s=scenario();s.settings={autoClose:true,closingDay:5};assert.equal(autoClose(s,'2025-03-04'),s);s=autoClose(s,'2025-03-05');assert.deepEqual(s.closings.map(c=>c.month),['2025-01','2025-02']);assert.equal(autoClose(s,'2025-03-06'),s);assert.equal(report(s,'2025-01').expense,100000)});
- test('Kiểm tra bản sao lưu, schema, ngày và ID',()=>{const s=scenario();assert.deepEqual(validate(JSON.parse(JSON.stringify(s))),s);assert.throws(()=>validate({...s,schemaVersion:2}));assert.throws(()=>validate({...s,transactions:[...s.transactions,s.transactions[0]]}));assert.throws(()=>changeTransaction(s,tx('income',1,'','general','2025-02-30')))});
+ test('Kiểm tra bản sao lưu, schema, ngày và ID',()=>{const s=scenario();assert.deepEqual(validate(JSON.parse(JSON.stringify(s))),s);assert.throws(()=>validate({...s,schemaVersion:99}));assert.throws(()=>validate({...s,transactions:[...s.transactions,s.transactions[0]]}));assert.throws(()=>changeTransaction(s,tx('income',1,'','general','2025-02-30')))});
  test('Chuyển giữa quỹ và tiền chung giữ nguyên tổng và không vào báo cáo',()=>{const s=scenario(),n=changeTransaction(s,tx('transfer',300000,'lunch','general'));assert.equal(balances(n).general,8800000);assert.equal(balances(n).lunch,600000);assert.equal(report(n,'2025-01').expense,100000);assert.throws(()=>changeTransaction(s,tx('transfer',1,'lunch','fun')))});
  test('Quỹ lưu trữ không nhận giao dịch mới',()=>{let s=scenario();s.funds[0].archived=true;assert.throws(()=>changeTransaction(s,tx('transfer',1,'general','lunch')))});
+
+import {daily,habits,billsFor,parseMoney} from './core.js';
+function planned(){
+  const s=scenario();
+  s.funds[1].target=2000000;
+  s.bills.push({id:'rent',name:'Tiền nhà',day:31,start:'2025-01',amount:1000000,category:'life'});
+  return validate(s);
+}
+test('Sao lưu cũ giữ giao dịch khi nâng cấp',()=>{
+  const s=scenario();delete s.bills;s.schemaVersion=1;
+  const n=validate(JSON.parse(JSON.stringify(s)));
+  assert.equal(n.schemaVersion,2);assert.deepEqual(n.bills,[]);
+  assert.deepEqual(balances(n),balances(s));
+});
+test('Quỹ tiết kiệm giữ số dư khi chốt và chỉ rút bằng chuyển tiền',()=>{
+  const s=planned(),n=closeMonth(s,'2025-01');
+  assert.deepEqual(balances(n),{general:9400000,lunch:0,fun:500000});
+  assert.equal(n.closings[0].items.length,1);
+  assert.throws(()=>changeTransaction(s,tx('expense',1,'fun')));
+  assert.equal(balances(changeTransaction(s,tx('transfer',500000,'fun','general'))).fun,0);
+});
+test('Ngân sách chia cả hôm nay, trừ đúng một lần, bỏ qua tiết kiệm',()=>{
+  const d=daily(planned(),'2025-01-05');
+  assert.equal(d.days,27);assert.equal(d.reserve,1000000);
+  assert.equal(d.rows.length,2);assert.equal(d.rows[1].limit,37037);
+  assert.equal(d.rows[1].left,0);assert.equal(d.left,277777);
+});
+test('Ghi trả, chặn trùng, xóa để mở lại và lặp vào cuối tháng ngắn',()=>{
+  const s=planned(),t={...tx('expense',1000000,'general'),billId:'rent'};
+  const n=changeTransaction(s,t);
+  assert.equal(daily(n,t.date).reserve,0);
+  assert.equal(daily(n,t.date).left,daily(s,t.date).left);
+  assert.throws(()=>changeTransaction(n,t));
+  assert.equal(billsFor(n,'2025-02')[0].due,'2025-02-28');
+  assert.equal(billsFor(n,'2025-02')[0].paid,undefined);
+  assert.equal(daily(changeTransaction(n,null,n.transactions.at(-1).id),t.date).reserve,1000000);
+  n.bills[0].stop='2025-02';assert.equal(billsFor(n,'2025-02').length,0);
+});
+test('Ghi nhanh không làm tròn hoặc nhận số âm',()=>{
+  assert.deepEqual(['35k','1tr5','1tr05','20.000'].map(parseMoney),[35000,1500000,1050000,20000]);
+  for(const x of ['-1','0','2.5','1k0001','3e4','1tr2k'])assert.throws(()=>parseMoney(x));
+});
+test('So cùng kỳ bỏ giao dịch chuyển và phần cuối tháng trước',()=>{
+  let s=scenario();
+  s=changeTransaction(s,tx('expense',300000,'general','','2025-01-22'));
+  s=changeTransaction(s,tx('expense',50000,'general','','2025-02-02'));
+  const h=habits(s,'2025-02','2025-02-10');
+  assert.equal(h.diff,-50000);assert.equal(h.average,5000);assert.equal(h.count,1);
+});

@@ -30,7 +30,7 @@ Trên PowerShell có thể dùng `npm.cmd test` và `npm.cmd run check`. Bộ te
 
 HTTP qua IP mạng LAN chỉ dùng xem giao diện: hầu hết trình duyệt không cho Service Worker trên địa chỉ này. `localhost` là ngoại lệ trên chính máy đang chạy server; localhost trên điện thoại không trỏ về máy tính. Phiên bản bàn giao chưa được đưa lên HTTPS công khai.
 
-Service Worker cache toàn bộ tài nguyên nội bộ, không tải font, thư viện hay biểu tượng từ CDN. Khi phát hành phiên bản mới, tăng CACHE trong sw.js; đóng tất cả cửa sổ ứng dụng rồi mở lại để worker mới kích hoạt. Schema IndexedDB và dữ liệu đều ở phiên bản 1; cần viết migration trước khi đổi cấu trúc.
+Service Worker cache toàn bộ tài nguyên nội bộ, không tải font, thư viện hay biểu tượng từ CDN. Khi phát hành phiên bản mới, tăng CACHE trong sw.js; đóng tất cả cửa sổ ứng dụng rồi mở lại để worker mới kích hoạt. IndexedDB dùng phiên bản 1. Dữ liệu phiên bản 2 tự nâng cấp sổ và bản sao lưu phiên bản 1 khi đọc.
 
 ## Sử dụng
 
@@ -44,13 +44,13 @@ Service Worker cache toàn bộ tài nguyên nội bộ, không tải font, thư
 
 Số dư được tính từ toàn bộ giao dịch, không có trường số dư độc lập. Số tiền là số nguyên VND dương trong miền số nguyên an toàn JavaScript. Giao dịch được sắp theo ngày địa phương YYYY-MM-DD và thứ tự tạo ổn định trong ngày. Không nhập giao dịch tương lai. Mọi sửa/xóa tính lại toàn bộ lịch sử và bị từ chối nếu làm âm bất kỳ nguồn nào tại bất kỳ thời điểm nào. Ngày cùng ngày dùng thứ tự tạo; sửa không đổi thứ tự này.
 
-Chốt tháng tạo các giao dịch chuyển từ từng quỹ về tiền chung, lưu tháng, thời điểm và các khoản hoàn quỹ. Tháng cũ chốt ở ngày cuối tháng; tháng hiện tại chốt ở ngày hôm nay. Xem trước và xác nhận là bắt buộc cho chốt thủ công. Sau khi chốt, tháng đó và các tháng trước bị khóa chỉnh sửa, không thể chốt lại. Vì vậy chỉ chốt tháng hiện tại khi đã ghi đủ giao dịch; không thể nhập thêm trong tháng sau khi chốt.
+Chốt tháng tạo các giao dịch chuyển từ từng quỹ chi tiêu về tiền chung, lưu tháng, thời điểm và các khoản hoàn quỹ. Tháng cũ chốt ở ngày cuối tháng; tháng hiện tại chốt ở ngày hôm nay. Xem trước và xác nhận là bắt buộc cho chốt thủ công. Sau khi chốt, tháng đó và các tháng trước bị khóa chỉnh sửa, không thể chốt lại. Vì vậy chỉ chốt tháng hiện tại khi đã ghi đủ giao dịch; không thể nhập thêm trong tháng sau khi chốt.
 
 Tự chốt chạy khi khởi động app từ ngày đã thiết lập trong tháng mới (mặc định ngày 1). Xử lý từ tháng có giao dịch đầu tiên đến tháng vừa kết thúc theo thứ tự, bỏ qua các tháng đã khóa. Không chạy nền khi app đóng. Không xóa lịch sử. Nếu chốt một tháng cũ làm thiếu tiền cho giao dịch tháng sau, thao tác bị từ chối toàn bộ, hiển thị lỗi; cần điều chỉnh các giao dịch chưa khóa trước khi chốt. Thiết lập bật tự chốt áp dụng lần mở tiếp theo.
 
 ## Sao lưu và riêng tư
 
-Bản JSON gồm schemaVersion, revision, funds, categories, transactions, closings, settings. Nhập kiểm tra cấu trúc, tham chiếu, ngày, số tiền, lịch sử chốt và số dư trước khi hiện xem trước; tối đa 10 MB. Không hỗ trợ gộp: nhập thay thế toàn bộ sau khi gõ THAY THẾ; có nút xuất dữ liệu hiện tại trước khi thay thế. Không tự chuyển đổi schema chưa hỗ trợ.
+Bản JSON gồm schemaVersion, revision, bills, funds, categories, transactions, closings, settings. Nhập kiểm tra cấu trúc, tham chiếu, ngày, số tiền, lịch sử chốt và số dư trước khi hiện xem trước; tối đa 10 MB. Không hỗ trợ gộp: nhập thay thế toàn bộ sau khi gõ THAY THẾ; có nút xuất dữ liệu hiện tại trước khi thay thế. Không tự chuyển đổi schema chưa hỗ trợ.
 
 IndexedDB lưu nguyên trạng trong một transaction nguyên tử. Revision ngăn hai tab ghi đè âm thầm; tab cũ cần tải lại nếu xảy ra xung đột. Dữ liệu và bản JSON chưa mã hóa. Không có analytics, đồng bộ hoặc truyền dữ liệu tài chính ra mạng.
 
@@ -81,3 +81,11 @@ Dữ liệu gắn với thiết bị, trình duyệt, profile và origin (giao t
 Import repository Money, d?ng nh?nh main v? Root Directory l? th? m?c g?c. T?p vercel.json ??t Framework th?nh Other, ch?y node build.mjs v? ph?c v? dist. Kh?ng d?ng npm start tr?n Vercel. Build ch? sao ch?p 10 t?i nguy?n tr?nh duy?t; server.mjs ch? d?ng ph?t tri?n c?c b?.
 
 N?u deployment c? b?o 500 FUNCTION_INVOCATION_FAILED, tri?n khai commit c? vercel.json n?y. Ki?m tra Build Logs c? d?ng Built 10 static assets in dist/ v? tr?ng th?i Ready. D?ng t?n mi?n Production hi?n c? ?? gi? nguy?n origin l?u d? li?u.
+
+## Lập kế hoạch và ghi nhanh
+
+- Tổng quan → Ghi chi nhanh. Nhập 35k, 1tr5 hoặc số nguyên VND. Dùng nút nghìn/triệu trên điện thoại. Chọn một khoản gần đây để điền lại rồi kiểm tra trước khi lưu.
+- Tổng quan → Quản lý hoặc Quỹ → Khoản cố định. Nhập khoản lặp hằng tháng, ngày 1–31, danh mục và số dự trù. Tháng ngắn dùng ngày cuối tháng. App nhắc trong màn hình, chỉ theo dõi dự trù tháng hiện tại và không tự ghi nợ. Dùng Ghi đã trả một lần trong tháng, có thể sửa số thực trả. Giao dịch nhập ngoài luồng này không tự khớp hóa đơn. Dừng lặp giữ nguyên chi phí đã ghi.
+- Quỹ → Mục tiêu tiết kiệm. Tạo mục tiêu, góp từ tiền chung, rút về tiền chung. Các lần chuyển không tính vào thu chi. Mục tiêu giữ số dư qua kỳ chốt. Xem lịch sử trong chi tiết quỹ.
+- Mức còn có thể chi hôm nay là gợi ý. Với mỗi nguồn, lấy số dư hiện tại cộng khoản chi linh hoạt hôm nay, trừ dự trù chưa trả của tháng (chỉ cho tiền chung), chia số ngày còn lại kể cả hôm nay, làm tròn xuống rồi trừ chi linh hoạt hôm nay. Cộng các kết quả không âm, bỏ qua tiết kiệm. Dự trù không khóa tiền thật trong sổ.
+- Báo cáo → Thói quen chi tiêu. Mức trung bình tính cả ngày không chi, so sánh số ngày tương ứng giữa hai tháng dựa trên sổ đã nhập. Dữ liệu thiếu có thể ảnh hưởng kết quả.
