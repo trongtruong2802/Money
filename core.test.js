@@ -26,7 +26,7 @@ function planned(){
 test('Sao lưu cũ giữ giao dịch khi nâng cấp',()=>{
   const s=scenario();delete s.bills;s.schemaVersion=1;
   const n=validate(JSON.parse(JSON.stringify(s)));
-  assert.equal(n.schemaVersion,3);assert.deepEqual(n.bills,[]);
+  assert.equal(n.schemaVersion,4);assert.deepEqual(n.bills,[]);
   assert.deepEqual(balances(n),balances(s));
 });
 test('Quỹ tiết kiệm giữ số dư khi chốt và chỉ rút bằng chuyển tiền',()=>{
@@ -70,7 +70,7 @@ test('Dữ liệu phiên bản VCB vẫn đọc được sau khi gỡ giao diệ
  s.payments.push({id:'legacy-payment',status:'confirmed',bank:'970436',account:'123456',amount:100000,from:'lunch',category:'food',note:'Cơm',createdAt:'2025-01-05T12:00:00Z',transactionId:s.transactions.at(-1).id});
  s.transactions.at(-1).paymentId='legacy-payment';
  const restored=validate(JSON.parse(JSON.stringify(s)));
- assert.equal(restored.schemaVersion,3);
+ assert.equal(restored.schemaVersion,4);
  assert.equal(restored.payments.length,1);
  assert.equal(report(restored,'2025-01').expense,100000);
  assert.equal(balances(restored).lunch,900000);

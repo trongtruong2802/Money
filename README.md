@@ -1,6 +1,6 @@
-﻿# Ví An — quản lý tiền cá nhân
+# Ví An — quản lý tiền cá nhân
 
-Ứng dụng tiếng Việt, VND, mobile-first, không tài khoản và không backend dữ liệu. HTML/CSS/JavaScript thuần, không dependency và không cần build. Dữ liệu ban đầu trống; không trộn số liệu mẫu với dữ liệu thật.
+Ứng dụng tiếng Việt, VND, mobile-first, không tài khoản và không backend dữ liệu. HTML/CSS/JavaScript thuần, kèm thư viện đọc sao kê, chạy cục bộ không cần build. Dữ liệu ban đầu trống; không trộn số liệu mẫu với dữ liệu thật.
 
 ## Chạy
 
@@ -50,7 +50,7 @@ Tự chốt chạy khi khởi động app từ ngày đã thiết lập trong th
 
 ## Sao lưu và riêng tư
 
-Bản JSON gồm schemaVersion, revision, bills, funds, categories, transactions, closings, settings. Nhập kiểm tra cấu trúc, tham chiếu, ngày, số tiền, lịch sử chốt và số dư trước khi hiện xem trước; tối đa 10 MB. Không hỗ trợ gộp: nhập thay thế toàn bộ sau khi gõ THAY THẾ; có nút xuất dữ liệu hiện tại trước khi thay thế. Không tự chuyển đổi schema chưa hỗ trợ.
+Bản JSON gồm schemaVersion, revision, accounts, bills, funds, categories, transactions, closings, settings. Nhập kiểm tra cấu trúc, tham chiếu, ngày, số tiền, lịch sử chốt và số dư trước khi hiện xem trước; tối đa 10 MB. Không hỗ trợ gộp: nhập thay thế toàn bộ sau khi gõ THAY THẾ; có nút xuất dữ liệu hiện tại trước khi thay thế. Không tự chuyển đổi schema chưa hỗ trợ.
 
 IndexedDB lưu nguyên trạng trong một transaction nguyên tử. Revision ngăn hai tab ghi đè âm thầm; tab cũ cần tải lại nếu xảy ra xung đột. Dữ liệu và bản JSON chưa mã hóa. Không có analytics, đồng bộ hoặc truyền dữ liệu tài chính ra mạng.
 
@@ -76,12 +76,16 @@ Dữ liệu gắn với thiết bị, trình duyệt, profile và origin (giao t
 
 Đã kiểm tra nghiệp vụ bằng test tự động và cú pháp JavaScript. Môi trường bàn giao không có trình duyệt kết nối: chưa kiểm chứng trực quan, IndexedDB/Service Worker trên trình duyệt thật hoặc cài PWA trên iOS/Android. Cần chạy checklist thủ công trên thiết bị mục tiêu trước khi phát hành rộng rãi.
 
-## Tri?n khai Vercel
+## Triển khai Vercel
 
-Import repository Money, d?ng nh?nh main v? Root Directory l? th? m?c g?c. T?p vercel.json ??t Framework th?nh Other, ch?y node build.mjs v? ph?c v? dist. Kh?ng d?ng npm start tr?n Vercel. Build ch? sao ch?p 10 t?i nguy?n tr?nh duy?t; server.mjs ch? d?ng ph?t tri?n c?c b?.
+Chọn nhánh main, thư mục gốc của kho mã và Framework Other. vercel.json chạy node build.mjs và phục vụ dist. Giữ nguyên tên miền để tiếp tục truy cập IndexedDB cũ. Nên xuất bản sao lưu trước khi cập nhật.
 
-N?u deployment c? b?o 500 FUNCTION_INVOCATION_FAILED, tri?n khai commit c? vercel.json n?y. Ki?m tra Build Logs c? d?ng Built 10 static assets in dist/ v? tr?ng th?i Ready. D?ng t?n mi?n Production hi?n c? ?? gi? nguy?n origin l?u d? li?u.
+## Tài khoản và sao kê
 
+- Trong Tổng quan, chọn Quản lý tài khoản để thêm tiền mặt, ngân hàng hoặc ví điện tử. Schema 4 đưa thu chi cũ vào Tài khoản ban đầu. Nếu tiền đã có trong sổ, hãy chuyển giữa tài khoản để tránh cộng hai lần. Quỹ thể hiện mục đích sử dụng, tài khoản thể hiện nơi giữ tiền.
+- Chọn tài khoản để đối chiếu số dư thực tế. Kiểm tra giao dịch thiếu hoặc trùng trước khi xác nhận điều chỉnh. Số dư ban đầu, điều chỉnh và chuyển giữa tài khoản không được tính vào báo cáo thu chi.
+- Trong Dòng tiền, chọn Nhập sao kê Excel / CSV. Chọn tài khoản và cột ngày, số tiền có dấu hoặc cặp ghi nợ và ghi có. Ưu tiên CSV UTF-8, ngày dạng dd/mm/yyyy. Tối đa 1.000 dòng dữ liệu mỗi lần. Kiểm tra dấu phân cách, thứ tự và các dòng nghi trùng trước khi lưu. Bỏ chọn chuyển khoản nội bộ và ghi bằng Chuyển giữa tài khoản.
+- Tệp được xử lý cục bộ bằng SheetJS CE 0.20.3 (giấy phép trong vendor). Ứng dụng không kết nối trực tiếp với ngân hàng.
 ## Lập kế hoạch và ghi nhanh
 
 - Tổng quan → Ghi chi nhanh. Nhập 35k, 1tr5 hoặc số nguyên VND. Dùng nút nghìn/triệu trên điện thoại. Chọn một khoản gần đây để điền lại rồi kiểm tra trước khi lưu.
@@ -90,4 +94,4 @@ N?u deployment c? b?o 500 FUNCTION_INVOCATION_FAILED, tri?n khai commit c? verce
 - Mức còn có thể chi hôm nay là gợi ý. Với mỗi nguồn, lấy số dư hiện tại cộng khoản chi linh hoạt hôm nay, trừ dự trù chưa trả của tháng (chỉ cho tiền chung), chia số ngày còn lại kể cả hôm nay, làm tròn xuống rồi trừ chi linh hoạt hôm nay. Cộng các kết quả không âm, bỏ qua tiết kiệm. Dự trù không khóa tiền thật trong sổ.
 - Báo cáo → Thói quen chi tiêu. Mức trung bình tính cả ngày không chi, so sánh số ngày tương ứng giữa hai tháng dựa trên sổ đã nhập. Dữ liệu thiếu có thể ảnh hưởng kết quả.
 
-Đã gỡ luồng quét QR và mở VCB. Các tính năng lập kế hoạch của V2 vẫn được giữ. Schema dữ liệu 3 tiếp tục đọc được sổ và bản sao lưu từ phiên bản VCB. Khoản chi đã xác nhận vẫn nằm trong Dòng tiền. Thông tin khoản chờ cũ chỉ được giữ trong dữ liệu/sao lưu, không tự ghi chi và không còn giao diện thanh toán.
+Đã gỡ luồng quét QR và mở VCB. Các tính năng lập kế hoạch của V2 vẫn được giữ. Schema dữ liệu 4 tiếp tục đọc được sổ và bản sao lưu từ phiên bản VCB. Khoản chi đã xác nhận vẫn nằm trong Dòng tiền. Thông tin khoản chờ cũ chỉ được giữ trong dữ liệu/sao lưu, không tự ghi chi và không còn giao diện thanh toán.

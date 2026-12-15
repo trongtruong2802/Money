@@ -15,3 +15,15 @@
 #plan-form .amount-input{font-size:1.6rem}
 dialog .segmented{margin-top:12px}
 @media(max-width:760px){.planner .plan-row{flex-wrap:wrap}.plan-row span{flex:1 1 120px}.plan-row button{max-width:100%}.planner .primary,.planner .secondary{font-size:.86rem;padding:10px 12px}}
+.account-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px}
+.account-chips button{border:1px solid var(--border);background:#f5f8f3;padding:16px;border-radius:10px;text-align:left}
+.account-chips span{display:block;font-size:.88rem;overflow-wrap:anywhere}.account-chips strong{display:block;margin-top:9px;font-size:1.15rem}
+.backup-reminder{margin-bottom:22px;justify-content:space-between;flex-wrap:wrap}.backup-reminder .secondary{flex-shrink:0}
+.accounts-panel .muted{margin-bottom:16px}.statement-row{padding:16px;border:1px solid var(--border);border-radius:10px;margin:12px 0;background:#fff;overflow-wrap:anywhere}
+.statement-row p{color:#4b6358;font-size:.9rem;line-height:1.6}.statement-row .error{color:#ad433e}.statement-row.invalid{background:#fff5f3}
+.statement-row .checkbox{margin:0}.statement-row details{padding-bottom:0}.statement-row summary{font-size:.87rem}.statement-row .plan-row{border:0;padding-top:0}
+.sheet-sample{max-height:220px;overflow:auto;border:1px solid var(--border);padding:8px}.sheet-sample p{font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.statement-rows{max-height:50dvh;overflow:auto;padding:2px}.statement-review input[type=checkbox]{width:22px;height:22px}
+.tx-icon.account_transfer,.tx-icon.adjustment{background:#edf0f6;color:#75839b}.account_transfer,.adjustment{color:#536b77}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.account-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.account-chips button{padding:12px}.account-chips strong{font-size:1rem}.statement-rows{max-height:48dvh}.accounts-panel .inline>*{flex:1}}
